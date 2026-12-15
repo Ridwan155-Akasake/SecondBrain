@@ -1,0 +1,33 @@
+services:
+  meeting-worker:
+    build:
+      context: .
+      network: host     # needs host DNS during pip installs + HuggingFace downloads
+    container_name: meeting-worker
+    restart: unless-stopped
+    environment:
+      WHISPER_MODEL: medium
+      # ── Speaker diarization ──────────────────────────────────────────────
+      # Uncomment and fill in when you have a HuggingFace token with access
+      # to pyannote/speaker-diarization-3.1 (huggingface.co → Settings →
+      # Access Tokens). Without this, transcripts work but have no speaker labels.
+      HF_TOKEN: ${HF_TOKEN:-}   # put it in .env, never commit
+      # ── Ollama (host) for LLM-generated titles ──────────────────────────
+      OLLAMA_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: llama3.2:3b
+      # ── English translation (WhisperX task=translate second pass) ───────
+      TRANSLATE: "true"
+      # Persist torchaudio downloads (English wav2vec2 alignment ~360 MB)
+      # alongside the HuggingFace cache instead of the ephemeral ~/.cache.
+      TORCH_HOME: /app/models
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Drop zones — drop recordings here
+      - ${SB_ROOT:-./data}/Inbox/meetings:/input/personal
+      - ${SHARED_RECORDINGS:-./data/shared/recordings}:/input/agency
+      # Transcript outputs
+      - ${SB_ROOT:-./data}/Meetings:/output/secondbrain
+      - ${SHARED_TRANSCRIPTS:-./data/shared/transcripts}:/output/shared
+      # Model cache — persists downloaded models across rebuilds
+      - ./models:/app/models

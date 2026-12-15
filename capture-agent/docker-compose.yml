@@ -1,0 +1,21 @@
+services:
+  capture-agent:
+    build:
+      context: .
+      network: host          # so pip works during build even if Pi-hole is down
+    container_name: capture-agent
+    restart: unless-stopped
+    user: "1000:1000"           # run as the host user (UID 1000), not root -> cleaned files are user-owned
+    environment:
+      OLLAMA_URL: http://host.docker.internal:11434
+      CAPTURE_MODEL: llama3.2:3b  # small+fast for high-volume cleaning (4-core CPU); 8b too slow for docs
+      CAPTURE_TIMEOUT: "900"      # seconds the agent waits for one LLM reply
+      CAPTURE_MAX_CHARS: "3000"   # cap text sent to the model (trims prompt-eval time)
+      CAPTURE_NUM_PREDICT: "400"  # cap tokens the model generates (gen is ~1 tok/s on this CPU)
+      INBOX_DIR: /inbox
+      CLEANED_DIR: /cleaned
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # lets the container reach Ollama on the host
+    volumes:
+      - ${SB_ROOT:-./data}/Inbox:/inbox:ro     # READ-ONLY: raw captures are never mutated
+      - ${SB_ROOT:-./data}/Cleaned:/cleaned    # read-write: cleaned output lands here

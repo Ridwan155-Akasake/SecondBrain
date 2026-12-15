@@ -1,0 +1,24 @@
+services:
+  processing-agent:
+    build:
+      context: .
+      network: host          # so pip works during build even if Pi-hole is down
+    container_name: processing-agent
+    # No restart policy: this is a BATCH job (run by cron / manually), not a daemon.
+    user: "1000:1000"           # run as the host user (UID 1000), not root -> Graph/Suggested files are user-owned
+    environment:
+      OLLAMA_URL: http://host.docker.internal:11434
+      EMBED_MODEL: nomic-embed-text
+      CHROMA_HOST: host.docker.internal
+      CHROMA_PORT: "8001"
+      CLEANED_DIR: /cleaned
+      GRAPH_DIR: /graph
+      SUGGESTED_DIR: /suggested
+      SIM_THRESHOLD: "0.6"    # cosine cutoff for a suggested link (0.6 = exploratory; raise toward 0.75 later)
+      TOP_K: "5"              # max neighbours considered per note
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach Ollama + ChromaDB on the host
+    volumes:
+      - ${SB_ROOT:-./data}/Cleaned:/cleaned       # read-write: injects ## Related links into cleaned notes
+      - ${SB_ROOT:-./data}/Graph:/graph           # machine layer: links.json, clusters.json
+      - ${SB_ROOT:-./data}/Suggested:/suggested   # human layer: Links — <date>.md

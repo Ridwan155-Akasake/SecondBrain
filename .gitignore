@@ -1,0 +1,10 @@
+.env
+**/.env
+data/
+**/models/
+**/__pycache__/
+*.pyc
+*.log
+*.bak*
+rescue-done.txt
+.venv/

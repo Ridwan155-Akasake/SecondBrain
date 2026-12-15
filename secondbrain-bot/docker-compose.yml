@@ -1,0 +1,24 @@
+services:
+  secondbrain-bot:
+    build:
+      context: .
+      network: host       # use Kali's DNS during build (Pi-hole + Unbound not reachable from default bridge)
+    container_name: secondbrain-bot
+    restart: unless-stopped
+    env_file:
+      - .env              # TELEGRAM_* + CLAUDE_CODE_OAUTH_TOKEN (secrets stay on Kali)
+    environment:
+      INBOX_PATH: /inbox
+      LIFEQUEST_PATH: /lifequest
+      APPROVALS_PATH: /approvals
+      CLAUDE_CONFIG_DIR: /home/bot/.claude   # keep sessions on the named volume below
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # so parse.py can reach host-published Ollama (11434)
+    volumes:
+      - ${SB_ROOT:-./data}/Inbox:/inbox
+      - ${LIFEQUEST_VAULT:-./data/LifeQuest}:/lifequest          # agent cwd — Claude writes quests here, Syncthing fans out
+      - ${APPROVALS_DIR:-./data/approvals}:/approvals   # ask-telegram.sh button answers
+      - claude-data:/home/bot/.claude                  # Claude sessions + reminders.db; survives rebuilds, never synced
+
+volumes:
+  claude-data:

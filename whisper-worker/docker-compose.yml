@@ -1,0 +1,12 @@
+services:
+  whisper-worker:
+    build:
+      context: .
+      network: host       # use Kali's DNS during build (HuggingFace model download)
+    container_name: whisper-worker
+    restart: unless-stopped
+    environment:
+      WHISPER_MODEL: small.en
+      MODEL_PATH: /app/models
+    volumes:
+      - ${SB_ROOT:-./data}/Inbox/voice:/voice
